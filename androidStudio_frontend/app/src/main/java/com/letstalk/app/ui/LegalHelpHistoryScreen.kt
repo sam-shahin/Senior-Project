@@ -1,0 +1,128 @@
+
+package com.letstalk.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+private data class LegalHistoryEntry(
+    val question: String,
+    val preview: String,
+    val date: String
+)
+
+private val mockLegalHistory = listOf(
+    LegalHistoryEntry(
+        question = "Understanding joint custody",
+        preview = "General information about custody arrangements.",
+        date = "November 12"
+    ),
+    LegalHistoryEntry(
+        question = "Changing a parenting schedule",
+        preview = "Information about modifying parenting arrangements.",
+        date = "November 10"
+    ),
+    LegalHistoryEntry(
+        question = "Preparing for a family court hearing",
+        preview = "General preparation and court procedures.",
+        date = "November 7"
+    ),
+    LegalHistoryEntry(
+        question = "How is child support determined?",
+        preview = "An overview of child support considerations.",
+        date = "November 4"
+    ),
+    LegalHistoryEntry(
+        question = "What happens if a parenting plan is not followed?",
+        preview = "General information about parenting-plan compliance.",
+        date = "October 29"
+    )
+)
+
+@Composable
+fun LegalHelpHistoryScreen(
+    onConversationClick: (String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text(
+                text = "Previous conversations",
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+
+        items(mockLegalHistory) { entry ->
+            OutlinedCard(
+                onClick = {
+                    onConversationClick(entry.question)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.History,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            text = entry.question,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+
+                        Text(
+                            text = entry.preview,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Text(
+                            text = entry.date,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+    }
+}

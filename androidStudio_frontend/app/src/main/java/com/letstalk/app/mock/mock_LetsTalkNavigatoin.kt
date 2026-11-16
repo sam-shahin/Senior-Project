@@ -1,10 +1,10 @@
-package com.example.ui_v01
+package com.letstalk.app.mock
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.compose.ui.Modifier
 
 @Composable
 fun LetsTalkNavigation(modifier: Modifier = Modifier) {

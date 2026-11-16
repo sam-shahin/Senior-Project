@@ -1,4 +1,4 @@
-package com.example.ui_v01
+package com.letstalk.app.mock
 
 data class MockResponse(
     val type: String,
