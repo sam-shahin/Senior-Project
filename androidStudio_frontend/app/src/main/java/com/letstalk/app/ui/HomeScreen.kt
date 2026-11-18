@@ -2,7 +2,9 @@
 package com.letstalk.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,9 +18,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Balance
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.QuestionAnswer
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -29,8 +33,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.letstalk.app.ui.theme.AppPrimaryColor
+import com.letstalk.app.ui.theme.PrimaryLight
+import com.letstalk.app.ui.theme.PrimaryLighter
+import com.letstalk.app.ui.theme.PrimaryLightest
+import com.letstalk.app.ui.theme.PrimaryWhite
 
 @Composable
 fun HomeScreen(
@@ -41,27 +51,37 @@ fun HomeScreen(
     onViewAll: () -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PrimaryLightest),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
 
         // Welcome section
         item {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Hi, Jamie",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Hi, Jamie",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
-                Text(
-                    text = "How can we help you today?",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    Text(
+                        text = "How can we help you today?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                HomeFamilyDecoration()
             }
         }
 
@@ -70,45 +90,45 @@ fun HomeScreen(
             Card(
                 onClick = onMessage,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = AppPrimaryColor
                 )
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
+                        .padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Chat,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(32.dp)
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp)
                     )
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Message Jamie Doe",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = Color.White
                         )
 
                         Spacer(Modifier.height(4.dp))
 
                         Text(
                             text = "Continue your conversation",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White
                         )
                     }
 
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary
+                        tint = Color.White
                     )
                 }
             }
@@ -116,48 +136,57 @@ fun HomeScreen(
 
         // Secondary action: Legal Help
         item {
-            Card(
+            Surface(
                 onClick = onAskLegal,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                shape = RoundedCornerShape(18.dp),
+                color = PrimaryWhite,
+                border = BorderStroke(
+                    1.dp,
+                    PrimaryLight
                 )
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
+                        .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.QuestionAnswer,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = PrimaryLighter
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Balance,
+                            contentDescription = null,
+                            tint = AppPrimaryColor,
+                            modifier = Modifier
+                                .padding(10.dp)
+                                .size(28.dp)
+                        )
+                    }
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Ask a Legal Question",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         Spacer(Modifier.height(4.dp))
 
                         Text(
-                            text = "Get clear legal information",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            text = "Get clear, reliable legal information",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = AppPrimaryColor
                     )
                 }
             }
@@ -182,10 +211,10 @@ fun HomeScreen(
             }
         }
 
-        // Recently accessed Legal Help conversation
+        // Recent legal help conversation
         item {
             RecentActivityCard(
-                icon = Icons.Default.QuestionAnswer,
+                icon = Icons.Default.Balance,
                 title = "Custody and parenting time",
                 description = "Legal Help conversation",
                 date = "Yesterday",
@@ -193,10 +222,10 @@ fun HomeScreen(
             )
         }
 
-        // Recently accessed organization
+        // Recent organization
         item {
             RecentActivityCard(
-                icon = Icons.Default.Bookmark,
+                icon = Icons.Default.BookmarkBorder,
                 title = "Co-Parenting Guide",
                 description = "Saved legal organization",
                 date = "Nov 3",
@@ -206,7 +235,37 @@ fun HomeScreen(
     }
 }
 
-// Reusable Recent Activity card
+// Decorative family illustration beside welcome message
+@Composable
+private fun HomeFamilyDecoration() {
+    Box(
+        modifier = Modifier.size(
+            width = 110.dp,
+            height = 85.dp
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Groups,
+            contentDescription = null,
+            tint = PrimaryLight,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .size(75.dp)
+        )
+
+        Icon(
+            imageVector = Icons.Default.Eco,
+            contentDescription = null,
+            tint = PrimaryLighter,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(55.dp)
+        )
+    }
+}
+
+// Reusable recent activity card
 @Composable
 private fun RecentActivityCard(
     icon: ImageVector,
@@ -219,30 +278,34 @@ private fun RecentActivityCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = PrimaryWhite,
         border = BorderStroke(
-            width = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
+            0.5.dp,
+            MaterialTheme.colorScheme.outlineVariant
         ),
-        shadowElevation = 3.dp,
-        tonalElevation = 0.dp
+        shadowElevation = 1.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(
+                    horizontal = 14.dp,
+                    vertical = 10.dp
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                color = PrimaryLighter,
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(12.dp)
+                    tint = AppPrimaryColor,
+                    modifier = Modifier
+                        .padding(8.dp)
+                        .size(24.dp)
                 )
             }
 
@@ -252,6 +315,8 @@ private fun RecentActivityCard(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+
+                Spacer(Modifier.height(3.dp))
 
                 Text(
                     text = description,

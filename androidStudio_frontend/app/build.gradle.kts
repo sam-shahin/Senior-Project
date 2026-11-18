@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ui_v01"
+    namespace = "com.letstalk.app"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.ui_v01"
+        applicationId = "com.letstalk.app"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

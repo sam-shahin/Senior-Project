@@ -24,8 +24,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import com.letstalk.app.ui.theme.PrimaryLightest
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
 
 private object Routes {
     const val HOME = "home"
@@ -106,9 +113,32 @@ fun LetsTalkApp() {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
+    val selectedMainRoute = when (currentRoute) {
+        Routes.RECENT_ACTIVITY -> Routes.HOME
+
+        Routes.USER_CHAT,
+        Routes.ORGANIZATION -> Routes.CONTACTS
+
+        Routes.LEGAL_CHAT,
+        Routes.LEGAL_HISTORY -> Routes.LEGAL_HELP
+
+        Routes.SETTINGS_PROFILE,
+        Routes.SETTINGS_PRIVACY,
+        Routes.SETTINGS_NOTIFICATIONS,
+        Routes.SETTINGS_APPEARANCE,
+        Routes.SETTINGS_ABOUT -> Routes.SETTINGS
+
+        else -> currentRoute
+    }
+
     Scaffold(
+        containerColor = PrimaryLightest,
+
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = PrimaryLightest
+                ),
                 modifier = Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
@@ -117,7 +147,93 @@ fun LetsTalkApp() {
                     keyboardController?.hide()
                 },
 
-                title = { Text(screenTitle) },
+
+                title = {
+                    when (currentRoute) {
+
+                        Routes.USER_CHAT -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Person,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .padding(10.dp)
+                                            .size(24.dp)
+                                    )
+                                }
+
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = selectedContactName,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+
+                                    Text(
+                                        text = when (selectedContactName) {
+                                            "Jamie Doe" -> "Co-parent"
+                                            "Riley Smith" -> "Family"
+                                            "Alex Taylor" -> "Attorney"
+                                            else -> "Contact"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        Routes.LEGAL_CHAT -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Balance,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .padding(10.dp)
+                                            .size(24.dp)
+                                    )
+                                }
+
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "Legal Help",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+
+                                    Text(
+                                        text = "Legal Assistant",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        else -> {
+                            Text(screenTitle)
+                        }
+                    }
+                },
+
 
                 navigationIcon = {
                     if (navController.previousBackStackEntry != null) {
@@ -148,7 +264,7 @@ fun LetsTalkApp() {
                         enabled: Boolean = true
                     ) {
                         NavigationBarItem(
-                            selected = currentRoute == route,
+                            selected = selectedMainRoute == route,
                             enabled = enabled,
                             onClick = {
                                 if (currentRoute != route) {
@@ -165,8 +281,8 @@ fun LetsTalkApp() {
                     }
 
                     NavButton("Home", Routes.HOME, Icons.Default.Home)
-                    NavButton("Contacts", Routes.CONTACTS, Icons.Default.Person)
-                    NavButton("Legal Help", Routes.LEGAL_HELP, Icons.Default.Info)
+                    NavButton("Contacts", Routes.CONTACTS, Icons.Default.Groups)
+                    NavButton("Legal Help", Routes.LEGAL_HELP, Icons.Default.Balance)
                     // Spacer(modifier = Modifier.weight(1f))
                     NavButton(
                         "TBD",

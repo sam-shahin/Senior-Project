@@ -65,6 +65,7 @@ fun LetsTalkTheme(
 ) {
     MaterialTheme(
         colorScheme = LetsTalkColors,
+        typography = Typography,
         content = content
     )
 }

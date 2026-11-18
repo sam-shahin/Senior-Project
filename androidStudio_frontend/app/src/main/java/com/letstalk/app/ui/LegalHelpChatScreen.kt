@@ -108,6 +108,11 @@ fun LegalHelpChatScreen(
             .fillMaxSize()
             .imePadding()
     ) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -137,7 +142,10 @@ fun LegalHelpChatScreen(
             }
         }
 
-        HorizontalDivider()
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
         Row(
             modifier = Modifier

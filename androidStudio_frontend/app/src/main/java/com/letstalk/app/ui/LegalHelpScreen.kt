@@ -1,14 +1,17 @@
 
 package com.letstalk.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,7 +22,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Search
@@ -27,8 +35,9 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,16 +51,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.letstalk.app.ui.theme.AppPrimaryColor
+import com.letstalk.app.ui.theme.PrimaryLight
+import com.letstalk.app.ui.theme.PrimaryLighter
+import com.letstalk.app.ui.theme.PrimaryWhite
+
+private data class CommonLegalQuestion(
+    val question: String,
+    val icon: ImageVector
+)
 
 private val commonQuestions = listOf(
-    "How does child custody work?",
-    "How is child support determined?",
-    "How can a parenting agreement be changed?",
-    "What happens if a parenting schedule is not followed?"
+    CommonLegalQuestion(
+        "How does child custody work?",
+        Icons.Default.Groups
+    ),
+    CommonLegalQuestion(
+        "How is child support determined?",
+        Icons.Default.Description
+    ),
+    CommonLegalQuestion(
+        "How can a parenting agreement be changed?",
+        Icons.Default.Gavel
+    ),
+    CommonLegalQuestion(
+        "What happens if a parenting schedule is not followed?",
+        Icons.AutoMirrored.Filled.EventNote
+    )
 )
 
 private val recentQuestions = listOf(
@@ -75,6 +106,7 @@ fun LegalHelpScreen(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+
     val backgroundInteraction = remember {
         MutableInteractionSource()
     }
@@ -89,6 +121,7 @@ fun LegalHelpScreen(
 
     fun submitQuestion(question: String) {
         val trimmed = question.trim()
+
         if (trimmed.isNotEmpty()) {
             questionText = ""
             focusManager.clearFocus()
@@ -102,6 +135,7 @@ fun LegalHelpScreen(
             .fillMaxSize()
             .imePadding()
     ) {
+
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -113,113 +147,78 @@ fun LegalHelpScreen(
                     focusManager.clearFocus()
                     keyboardController?.hide()
                 },
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 16.dp,
+                bottom = 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "How can we help?",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
 
-                    Text(
-                        text = "Ask questions about family law and find information to help you understand your options.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            // Welcome card
+            item {
+                LegalWelcomeCard()
             }
 
+            // Common Questions heading
             item {
-                SectionTitle(
+                Spacer(Modifier.height(4.dp))
+
+                LegalSectionHeading(
                     title = "Common Questions",
                     icon = Icons.Default.Lightbulb
                 )
             }
 
-            items(commonQuestions) { question ->
-                OutlinedCard(
-                    onClick = { submitQuestion(question) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = question,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+            // Common Questions cards
+            items(commonQuestions) { item ->
+                LegalQuestionCard(
+                    title = item.question,
+                    icon = item.icon,
+                    onClick = {
+                        submitQuestion(item.question)
                     }
-                }
+                )
             }
 
+            // Recent Questions heading
             item {
+                Spacer(Modifier.height(8.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    SectionTitle(
+                    LegalSectionHeading(
                         title = "Recent Questions",
                         icon = Icons.Default.History
                     )
 
-                    TextButton(onClick = onViewAllHistory) {
+                    TextButton(
+                        onClick = onViewAllHistory
+                    ) {
                         Text("View All")
                     }
                 }
             }
 
+            // Recent Question cards
             items(recentQuestions) { question ->
-                OutlinedCard(
-                    onClick = { onRecentQuestionClick(question) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-
-                        Text(
-                            text = question,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null
-                        )
+                LegalQuestionCard(
+                    title = question,
+                    icon = Icons.AutoMirrored.Filled.Chat,
+                    onClick = {
+                        onRecentQuestionClick(question)
                     }
-                }
+                )
             }
 
+            // Legal disclaimer
             item {
+                Spacer(Modifier.height(8.dp))
+
                 Text(
                     text = "Legal Help provides general legal information, not personalized legal advice.",
                     style = MaterialTheme.typography.labelSmall,
@@ -228,8 +227,13 @@ fun LegalHelpScreen(
             }
         }
 
-        HorizontalDivider()
+        // Divider above entry
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
+        // Question entry
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -242,6 +246,7 @@ fun LegalHelpScreen(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+
             OutlinedTextField(
                 value = questionText,
                 onValueChange = { questionText = it },
@@ -258,17 +263,27 @@ fun LegalHelpScreen(
                     )
                 },
                 shape = RoundedCornerShape(24.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = AppPrimaryColor,
+                    unfocusedBorderColor = PrimaryLight,
+                    focusedContainerColor = PrimaryLighter,
+                    unfocusedContainerColor = PrimaryLighter,
+                ),
                 maxLines = 4,
                 keyboardOptions = KeyboardOptions(
                     imeAction = ImeAction.Send
                 ),
                 keyboardActions = KeyboardActions(
-                    onSend = { submitQuestion(questionText) }
+                    onSend = {
+                        submitQuestion(questionText)
+                    }
                 )
             )
 
             FilledIconButton(
-                onClick = { submitQuestion(questionText) },
+                onClick = {
+                    submitQuestion(questionText)
+                },
                 enabled = questionText.isNotBlank(),
                 modifier = Modifier.size(52.dp)
             ) {
@@ -281,10 +296,59 @@ fun LegalHelpScreen(
     }
 }
 
+// Lavender welcome section
 @Composable
-private fun SectionTitle(
+private fun LegalWelcomeCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = PrimaryLighter
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = PrimaryLight.copy(alpha = 0.45f)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Chat,
+                    contentDescription = null,
+                    tint = AppPrimaryColor,
+                    modifier = Modifier
+                        .padding(12.dp)
+                        .size(30.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "How can we help you today?",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    text = "Ask a legal question, explore common topics, or continue a previous conversation.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+// Reusable section heading
+@Composable
+private fun LegalSectionHeading(
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector
+    icon: ImageVector
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -293,7 +357,8 @@ private fun SectionTitle(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
+            tint = AppPrimaryColor,
+            modifier = Modifier.size(22.dp)
         )
 
         Text(
@@ -301,5 +366,57 @@ private fun SectionTitle(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
+    }
+}
+
+// Reusable question card style
+@Composable
+private fun LegalQuestionCard(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = PrimaryWhite,
+        border = BorderStroke(
+            width = 1.dp,
+            color = PrimaryLight.copy(alpha = 0.65f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = 14.dp,
+                    vertical = 12.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = AppPrimaryColor,
+                modifier = Modifier.size(22.dp)
+            )
+
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = AppPrimaryColor,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }

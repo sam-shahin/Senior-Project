@@ -115,11 +115,14 @@ fun RecentActivityScreen(
                     0.5.dp,
                     MaterialTheme.colorScheme.outlineVariant
                 ),
-                shadowElevation = 3.dp,
+                shadowElevation = 1.dp,
                 tonalElevation = 0.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(
+                        horizontal = 14.dp,
+                        vertical = 10.dp
+                    ),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -131,7 +134,7 @@ fun RecentActivityScreen(
                             imageVector = icon,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(10.dp)
+                            modifier = Modifier.padding(8.dp)
                         )
                     }
 

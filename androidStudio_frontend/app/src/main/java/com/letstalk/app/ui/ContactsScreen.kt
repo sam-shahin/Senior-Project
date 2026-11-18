@@ -21,6 +21,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.imePadding
+import com.letstalk.app.ui.theme.AppPrimaryColor
+import com.letstalk.app.ui.theme.PrimaryLight
+import com.letstalk.app.ui.theme.PrimaryWhite
 
 private data class Contact(
     val name: String,
@@ -182,7 +185,7 @@ fun ContactsScreen(
                     Spacer(Modifier.height(4.dp))
 
                     SectionHeading(
-                        title = "Organizations",
+                        title = "Saved Organizations",
                         icon = Icons.Default.AccountBalance
                     )
                 }
@@ -241,6 +244,7 @@ private fun SectionHeading(
     }
 }
 
+
 @Composable
 private fun DirectoryItem(
     title: String,
@@ -248,40 +252,33 @@ private fun DirectoryItem(
     icon: ImageVector,
     onClick: () -> Unit
 ) {
-    OutlinedCard(
+    Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        shape = RoundedCornerShape(14.dp),
+        color = PrimaryWhite,
         border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        ),
-        elevation = CardDefaults.outlinedCardElevation(
-            defaultElevation = 2.dp
+            width = 1.dp,
+            color = PrimaryLight.copy(alpha = 0.65f)
         )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(
+                    horizontal = 14.dp,
+                    vertical = 12.dp
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(12.dp)
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = AppPrimaryColor,
+                modifier = Modifier.size(22.dp)
+            )
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -289,7 +286,7 @@ private fun DirectoryItem(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -303,8 +300,10 @@ private fun DirectoryItem(
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = AppPrimaryColor,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
 }
+

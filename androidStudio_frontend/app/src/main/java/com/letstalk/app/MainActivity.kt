@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
                 // Simulated startup loading
                 LaunchedEffect(currentScreen) {
                     if (currentScreen == StartupScreen.SPLASH) {
-                        delay(1500)
+                        delay(2000)
                         currentScreen = StartupScreen.SIGN_IN
                     }
                 }
