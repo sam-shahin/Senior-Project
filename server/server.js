@@ -1,4 +1,10 @@
 require('dotenv').config();
+
+
+//debug
+// console.log("DATABASE_URL configured:", Boolean(process.env.DATABASE_URL));
+
+
 const express = require('express');
 const { Pool } = require('pg');
 
@@ -41,12 +47,26 @@ app.get('/api/answers/:slug', async (req, res) => {
 });
 
 //frontend to backend connection testing (Brian)
+// app.get('/api/test', (req, res) => {
+//   res.status(200).json({ message: 'Connection successful' });
+// });
+
+//debug testing
 app.get('/api/test', (req, res) => {
+  console.log("GET /api/test received");
   res.status(200).json({ message: 'Connection successful' });
 });
 
 const PORT = process.env.PORT || 3000;
 // app.listen(PORT, () => console.log(`Listening on port ${PORT}`));
+
+//debug testing
+const server = app.listen(PORT, () =>
+    console.log(`Listening on port ${PORT}`)
+);
+server.on('clientError', (error) => {
+  console.log("HTTP client error:", error.code, error.message);
+});
 
 //frontend to backend connection testing (Brian)
 app.use(express.json());
@@ -108,6 +128,6 @@ app.post('/api/test-answer', (req, res) => {
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
 //frontend to backend connection testing (Brian)
-app.listen(PORT, '127.0.0.1', () =>
-    console.log(`Listening on port ${PORT}`)
-);
+// app.listen(PORT, '127.0.0.1', () =>
+//     console.log(`Listening on port ${PORT}`)
+// );

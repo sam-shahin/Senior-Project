@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +43,14 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+
+
+//communication mock testing
+//import com.letstalk.app.mock.getBackendTestResponse
+import com.letstalk.app.api.getLegalAnswer
+import kotlinx.coroutines.launch
+import com.letstalk.app.api.getTopicSlug // very simple parsing
+
 
 private data class ChatMessage(
     val text: String,
@@ -86,9 +95,10 @@ fun UserChatScreen(
         MutableInteractionSource()
     }
 
+    //communication mock testing
+    val scope = rememberCoroutineScope()
     fun sendMessage() {
         val text = messageText.trim()
-
         if (text.isNotEmpty()) {
             messages.add(
                 ChatMessage(
@@ -97,10 +107,73 @@ fun UserChatScreen(
                     fromCurrentUser = true
                 )
             )
-
             messageText = ""
+
+            scope.launch {
+                try {
+                    val slug = getTopicSlug(text)
+                    if (slug == null) {
+                        messages.add(
+                            ChatMessage(
+                                text = "Unknown topic. Try: visitation, holiday, relocation, school, communication, or pickup.",
+                                time = "Now",
+                                fromCurrentUser = false
+                            )
+                        )
+                        return@launch
+                    }
+                    val response = getLegalAnswer(slug)
+
+                    messages.add(
+                        ChatMessage(
+                            text = buildString {
+                                appendLine(response.shortAnswer)
+                                appendLine()
+                                appendLine(response.explanation)
+                                appendLine()
+
+                                response.sources.forEach { source ->
+                                    appendLine(source.title)
+                                    appendLine(source.url)
+                                }
+
+                                appendLine()
+                                append(response.reviewedBy)
+                            },
+                            time = "Now",
+                            fromCurrentUser = false
+                        )
+                    )
+                } catch (e: Exception) {
+                    messages.add(
+                        ChatMessage(
+                            text = "Backend connection failed: ${e.message}",
+                            time = "Now",
+                            fromCurrentUser = false
+                        )
+                    )
+                }
+            }
+
         }
     }
+
+
+//    fun sendMessage() {
+//        val text = messageText.trim()
+//
+//        if (text.isNotEmpty()) {
+//            messages.add(
+//                ChatMessage(
+//                    text = text,
+//                    time = "Now",
+//                    fromCurrentUser = true
+//                )
+//            )
+//
+//            messageText = ""
+//        }
+//    }
 
     // Show the newest message when a message is added.
     LaunchedEffect(messages.size) {
