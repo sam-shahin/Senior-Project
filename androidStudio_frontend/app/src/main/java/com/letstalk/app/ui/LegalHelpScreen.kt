@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.letstalk.app.api.UserDataState
 import com.letstalk.app.ui.theme.AppPrimaryColor
 import com.letstalk.app.ui.theme.PrimaryLight
 import com.letstalk.app.ui.theme.PrimaryLighter
@@ -85,20 +86,32 @@ private val commonQuestions = listOf(
     )
 )
 
-private val recentQuestions = listOf(
-    "Understanding joint custody",
-    "Changing a parenting schedule",
-    "Preparing for a family court hearing"
-)
-
 @Composable
 fun LegalHelpScreen(
+    userDataState: UserDataState?,
     focusQuestionOnOpen: Boolean = false,
     onQuestionFocusHandled: () -> Unit = {},
     onAskQuestion: (String) -> Unit,
     onRecentQuestionClick: (String) -> Unit,
     onViewAllHistory: () -> Unit
 ) {
+    val userData = (userDataState as? UserDataState.Success)?.data
+
+    val legalChats = userData?.legalHelpChats?.data.orEmpty()
+
+    val dataLoading =
+        userDataState == UserDataState.Loading || userDataState == null
+
+    val dataError =
+        userDataState is UserDataState.Error ||
+                userData?.legalHelpChats?.status in listOf("error", "unavailable")
+
+// Most recently active conversations first.
+    val recentQuestions = legalChats.sortedByDescending { chat ->
+        chat.messages.maxOfOrNull { it.createdAt } ?: ""
+    }
+
+
     var questionText by rememberSaveable {
         mutableStateOf("")
     }
@@ -204,16 +217,43 @@ fun LegalHelpScreen(
                 }
             }
 
+
             // Recent Question cards
-            items(recentQuestions) { question ->
-                LegalQuestionCard(
-                    title = question,
-                    icon = Icons.AutoMirrored.Filled.Chat,
-                    onClick = {
-                        onRecentQuestionClick(question)
+            when {
+                dataLoading -> {
+                    item {
+                        Text("Loading...")
                     }
-                )
+                }
+
+                dataError -> {
+                    item {
+                        Text("Unable to load data.")
+                    }
+                }
+
+                recentQuestions.isEmpty() -> {
+                    item {
+                        Text(
+                            text = "No recent questions yet.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                else -> {
+                    items(recentQuestions) { chat ->
+                        LegalQuestionCard(
+                            title = chat.title,
+                            icon = Icons.AutoMirrored.Filled.Chat,
+                            onClick = {
+                                onRecentQuestionClick(chat.id)
+                            }
+                        )
+                    }
+                }
             }
+
 
             // Legal disclaimer
             item {

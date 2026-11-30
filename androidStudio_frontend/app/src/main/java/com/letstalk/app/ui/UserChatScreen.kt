@@ -43,13 +43,16 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-
-
-//communication mock testing
-//import com.letstalk.app.mock.getBackendTestResponse
-import com.letstalk.app.api.getLegalAnswer
+import com.letstalk.app.ChatCache.messages
+import com.letstalk.app.api.BackendManager
+import com.letstalk.app.api.UserDataState
 import kotlinx.coroutines.launch
-import com.letstalk.app.api.getTopicSlug // very simple parsing
+
+
+////communication mock testing
+////import com.letstalk.app.mock.getBackendTestResponse
+//import com.letstalk.app.api.getLegalAnswer
+//import com.letstalk.app.api.getTopicSlug // very simple parsing
 
 
 private data class ChatMessage(
@@ -60,30 +63,48 @@ private data class ChatMessage(
 
 @Composable
 fun UserChatScreen(
-    contactName: String
+    chatId: String?,
+    userDataState: UserDataState?,
+    onRefreshUserData: () -> Unit
 ) {
-    // Mock conversation
-    val messages = remember(contactName) {
-        mutableStateListOf(
-            ChatMessage(
-                "Can we switch pickup to 5 PM today?",
-                "9:14 AM",
-                false
-            ),
-            ChatMessage(
-                "That works for me. I'll be there at 5.",
-                "9:16 AM",
-                true
-            ),
-            ChatMessage(
-                "Thanks!",
-                "9:18 AM",
-                false
-            )
-        )
+
+    val userData = (userDataState as? UserDataState.Success)?.data
+
+    val dataLoading =
+        userDataState == UserDataState.Loading || userDataState == null
+
+    val dataError =
+        userDataState is UserDataState.Error ||
+                userData?.userChats?.status in listOf("error", "unavailable")
+
+    val selectedChat = userData?.userChats?.data
+        ?.firstOrNull { it.id == chatId }
+
+    // Temporary test identity from DemoBackend.
+    val currentUserId = "user-1"
+
+    val messages = remember(selectedChat?.id, selectedChat?.messages) {
+        mutableStateListOf<ChatMessage>().apply {
+            selectedChat?.messages
+                ?.sortedBy { it.createdAt }
+                ?.forEach { message ->
+                    add(
+                        ChatMessage(
+                            text = message.text,
+                            time = message.createdAt,
+                            fromCurrentUser =
+                                message.senderId == currentUserId
+                        )
+                    )
+                }
+        }
     }
 
-    var messageText by rememberSaveable(contactName) {
+    var sendingMessage by remember { mutableStateOf(false) }
+    var sendError by remember { mutableStateOf(false) }
+
+
+    var messageText by rememberSaveable(chatId) {
         mutableStateOf("")
     }
 
@@ -97,83 +118,41 @@ fun UserChatScreen(
 
     //communication mock testing
     val scope = rememberCoroutineScope()
+
     fun sendMessage() {
         val text = messageText.trim()
-        if (text.isNotEmpty()) {
-            messages.add(
-                ChatMessage(
-                    text = text,
-                    time = "Now",
-                    fromCurrentUser = true
+        val chatId = selectedChat?.id ?: return
+
+        if (text.isEmpty() || sendingMessage) return
+
+        sendingMessage = true
+        sendError = false
+
+        scope.launch {
+            try {
+                val response = BackendManager.backend.sendUserMessage(
+                    chatId = chatId,
+                    text = text
                 )
-            )
-            messageText = ""
 
-            scope.launch {
-                try {
-                    val slug = getTopicSlug(text)
-                    if (slug == null) {
-                        messages.add(
-                            ChatMessage(
-                                text = "Unknown topic. Try: visitation, holiday, relocation, school, communication, or pickup.",
-                                time = "Now",
-                                fromCurrentUser = false
-                            )
-                        )
-                        return@launch
-                    }
-                    val response = getLegalAnswer(slug)
-
-                    messages.add(
-                        ChatMessage(
-                            text = buildString {
-                                appendLine(response.shortAnswer)
-                                appendLine()
-                                appendLine(response.explanation)
-                                appendLine()
-
-                                response.sources.forEach { source ->
-                                    appendLine(source.title)
-                                    appendLine(source.url)
-                                }
-
-                                appendLine()
-                                append(response.reviewedBy)
-                            },
-                            time = "Now",
-                            fromCurrentUser = false
-                        )
+                messages.add(
+                    ChatMessage(
+                        text = response.text,
+                        time = response.createdAt,
+                        fromCurrentUser = true
                     )
-                } catch (e: Exception) {
-                    messages.add(
-                        ChatMessage(
-                            text = "Backend connection failed: ${e.message}",
-                            time = "Now",
-                            fromCurrentUser = false
-                        )
-                    )
-                }
+                )
+
+                messageText = ""
+                onRefreshUserData()
+            } catch (e: Exception) {
+                sendError = true
+            } finally {
+                sendingMessage = false
             }
-
         }
     }
 
-
-//    fun sendMessage() {
-//        val text = messageText.trim()
-//
-//        if (text.isNotEmpty()) {
-//            messages.add(
-//                ChatMessage(
-//                    text = text,
-//                    time = "Now",
-//                    fromCurrentUser = true
-//                )
-//            )
-//
-//            messageText = ""
-//        }
-//    }
 
     // Show the newest message when a message is added.
     LaunchedEffect(messages.size) {
@@ -192,6 +171,7 @@ fun UserChatScreen(
             color = MaterialTheme.colorScheme.outlineVariant
         )
 
+
         // Scrollable conversation
         LazyColumn(
             state = listState,
@@ -208,20 +188,48 @@ fun UserChatScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            when {
+                dataLoading -> {
+                    item {
+                        Text("Loading...")
+                    }
+                }
 
-            item {
-                Text(
-                    text = "Today",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                dataError -> {
+                    item {
+                        Text("Unable to load data.")
+                    }
+                }
+
+                selectedChat == null -> {
+                    item {
+                        Text("Conversation unavailable.")
+                    }
+                }
+
+                messages.isEmpty() -> {
+                    item {
+                        Text("No messages yet.")
+                    }
+                }
+
+                else -> {
+                    itemsIndexed(messages) { _, message ->
+                        MessageBubble(message)
+                    }
+                }
             }
 
-            itemsIndexed(messages) { _, message ->
-                MessageBubble(message)
+            if (sendError) {
+                item {
+                    Text(
+                        text = "Unable to send message.",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
+
 
         // Divider above message entry
         HorizontalDivider(
@@ -262,7 +270,11 @@ fun UserChatScreen(
 
             FilledIconButton(
                 onClick = { sendMessage() },
-                enabled = messageText.isNotBlank(),
+                enabled = messageText.isNotBlank() &&
+                        selectedChat != null &&
+                        !sendingMessage &&
+                        !dataError &&
+                        !dataLoading,
                 modifier = Modifier.size(52.dp)
             ) {
                 Icon(

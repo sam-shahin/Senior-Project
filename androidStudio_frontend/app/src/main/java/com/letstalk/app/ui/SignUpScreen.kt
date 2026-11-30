@@ -98,7 +98,7 @@ fun SignUpScreen(
             Spacer(Modifier.height(24.dp))
 
             Text(
-                text = "Create an Account",
+                text = "Create Account",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth()
@@ -192,12 +192,40 @@ fun SignUpScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            TextButton(onClick = onSignIn) {
+//            TextButton(onClick = onSignIn) {
+//                Text(
+//                    text = buildAnnotatedString {
+//                        withStyle(
+//                            SpanStyle(
+//                                color = MaterialTheme.colorScheme.onSurface
+//                            )
+//                        ) {
+//                            append("Already have an account? ")
+//                        }
+//
+//                        withStyle(
+//                            SpanStyle(
+//                                color = AppPrimaryColor,
+//                                fontWeight = FontWeight.Bold
+//                            )
+//                        ) {
+//                            append("Log In")
+//                        }
+//                    }
+//                )
+//            }
+
+            // Sign in navigation (disabled for Expo)
+            TextButton(
+                onClick = {},
+                enabled = false
+            ) {
                 Text(
                     text = buildAnnotatedString {
                         withStyle(
                             SpanStyle(
-                                color = MaterialTheme.colorScheme.onSurface
+//                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = Color.Gray
                             )
                         ) {
                             append("Already have an account? ")
@@ -205,7 +233,8 @@ fun SignUpScreen(
 
                         withStyle(
                             SpanStyle(
-                                color = AppPrimaryColor,
+//                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = Color.Gray,
                                 fontWeight = FontWeight.Bold
                             )
                         ) {
@@ -214,6 +243,7 @@ fun SignUpScreen(
                     }
                 )
             }
+
 
 //            Spacer(Modifier.height(48.dp))
 //

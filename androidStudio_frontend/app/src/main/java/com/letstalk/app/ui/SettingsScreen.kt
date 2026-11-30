@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.letstalk.app.ui.theme.changeThemeColor
+import com.letstalk.app.ui.theme.themeColorName
 
 @Composable
 fun SettingsScreen(
@@ -215,11 +218,47 @@ fun SettingsDetailScreen(
                     description = "Use a dark appearance",
                     initiallyChecked = false
                 )
+
                 MockSettingSwitch(
                     title = "Larger text",
                     description = "Increase text size in the app",
                     initiallyChecked = false
                 )
+
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Theme color",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+
+                            Text(
+                                text = themeColorName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Button(
+                            onClick = { changeThemeColor() }
+                        ) {
+                            Text("Change color")
+                        }
+                    }
+                }
             }
 
             "About Let's Talk" -> {
@@ -233,7 +272,11 @@ fun SettingsDetailScreen(
         }
 
         Text(
-            text = "Prototype settings only. Changes are not yet applied to the application.",
+            text = if (category == "Appearance") {
+                "Dark mode and larger text are prototype settings only."
+            } else {
+                "Prototype settings only. Changes are not yet applied to the application."
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

@@ -7,6 +7,9 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 // Individual legal source
 data class LegalSource(
@@ -26,15 +29,23 @@ data class LegalAnswer(
     val sources: List<LegalSource>
 )
 
+data class LegalChatResult(
+    val chatId: String,
+    val answer: LegalAnswer
+)
+
 fun getTopicSlug(input: String): String? {
-    return when (input.trim().lowercase()) {
-        "visitation" -> "visitation-support-unpaid"
-        "holiday" -> "holiday-schedule-change"
-        "relocation" -> "relocation-move-away"
-        "school" -> "school-decision-legal-custody"
-        "communication" -> "coparent-communication-rules"
-        "pickup" -> "exchange-pickup-late"
-        else -> null
+    val keyword = input.trim().lowercase()
+
+    return keyword.takeIf {
+        it in setOf(
+            "visitation",
+            "holiday",
+            "relocation",
+            "school",
+            "communication",
+            "pickup"
+        )
     }
 }
 
@@ -43,11 +54,15 @@ data class Contact(
     val name: String
 )
 
-data class SavedOrganization(
+data class OrganizationDetails(
     val id: String,
     val name: String,
-    val phone: String?,
-    val website: String?
+    val type: String,
+    val address: String,
+    val phone: String,
+    val hours: String,
+    val website: String,
+    val services: List<String>
 )
 
 data class BackendMessage(
@@ -72,11 +87,39 @@ data class DataSection<T>(
 // Complete response from GET /api/user-data
 data class UserData(
     val contacts: DataSection<Contact>,
-    val savedOrganizations: DataSection<SavedOrganization>,
+    val savedOrganizations: DataSection<OrganizationDetails>,
     val userChats: DataSection<BackendChat>,
     val legalHelpChats: DataSection<BackendChat>
 )
 
+interface BackendInterface {
+    suspend fun getUserData(): UserData
+
+    suspend fun sendUserMessage(
+        chatId: String,
+        text: String
+    ): BackendMessage
+
+    suspend fun getLegalAnswer(slug: String): LegalAnswer
+
+    suspend fun askLegalQuestion(
+        question: String,
+        chatId: String?
+    ): LegalChatResult
+}
+
+sealed interface UserDataState {
+
+    data object Loading : UserDataState
+
+    data class Success(
+        val data: UserData
+    ) : UserDataState
+
+    data class Error(
+        val message: String = "Unable to load data."
+    ) : UserDataState
+}
 
 private fun <T> parseSection(
     json: JSONObject,
@@ -122,6 +165,23 @@ private fun parseChat(json: JSONObject): BackendChat {
     )
 }
 
+private fun parseOrganization(json: JSONObject): OrganizationDetails {
+    val servicesJson = json.getJSONArray("services")
+
+    return OrganizationDetails(
+        id = json.getString("id"),
+        name = json.getString("name"),
+        type = json.getString("type"),
+        address = json.getString("address"),
+        phone = json.getString("phone"),
+        hours = json.getString("hours"),
+        website = json.getString("website"),
+        services = (0 until servicesJson.length()).map {
+            servicesJson.getString(it)
+        }
+    )
+}
+
 private fun parseUserData(json: JSONObject) = UserData(
     contacts = parseSection(json, "contacts") {
         Contact(
@@ -129,14 +189,11 @@ private fun parseUserData(json: JSONObject) = UserData(
             name = it.getString("name")
         )
     },
-    savedOrganizations = parseSection(json, "savedOrganizations") {
-        SavedOrganization(
-            id = it.getString("id"),
-            name = it.getString("name"),
-            phone = it.optString("phone").takeIf { value -> value.isNotEmpty() },
-            website = it.optString("website").takeIf { value -> value.isNotEmpty() }
-        )
-    },
+    savedOrganizations = parseSection(
+        json,
+        "savedOrganizations",
+        ::parseOrganization
+    ),
     userChats = parseSection(json, "userChats", ::parseChat),
     legalHelpChats = parseSection(json, "legalHelpChats", ::parseChat)
 )
@@ -279,4 +336,84 @@ suspend fun sendUserMessage(
     } finally {
         connection.disconnect()
     }
+}
+
+class RealBackend : BackendInterface {
+
+    override suspend fun getUserData(): UserData {
+        return com.letstalk.app.api.getUserData()
+    }
+
+    override suspend fun sendUserMessage(
+        chatId: String,
+        text: String
+    ): BackendMessage {
+        return com.letstalk.app.api.sendUserMessage(chatId, text)
+    }
+
+    override suspend fun getLegalAnswer(
+        slug: String
+    ): LegalAnswer {
+        return com.letstalk.app.api.getLegalAnswer(slug)
+    }
+
+    override suspend fun askLegalQuestion(
+        question: String,
+        chatId: String?
+    ): LegalChatResult {
+        val slug = getTopicSlug(question)
+
+        val answer = if (slug != null) {
+            getLegalAnswer(slug)
+        } else {
+            LegalAnswer(
+                slug = "",
+                topic = "General",
+                question = question,
+                shortAnswer = "No matching legal answer is available.",
+                explanation = "",
+                lastVerified = null,
+                reviewedBy = "Not Reviewed",
+                sources = emptyList()
+            )
+        }
+
+        return LegalChatResult(
+            chatId = chatId ?: "",
+            answer = answer
+        )
+    }
+}
+
+enum class BackendMode {
+    FRONTEND_DEBUG,
+    FULL_FUNCTION
+}
+
+object BackendManager {
+
+    var currentMode by mutableStateOf(BackendMode.FRONTEND_DEBUG)
+        private set
+
+    private var selectedBackend: BackendInterface? = null
+
+    fun selectMode(mode: BackendMode) {
+        if (selectedBackend == null) {
+            currentMode = mode
+        }
+    }
+
+    fun startSession() {
+        if (selectedBackend != null) return
+
+        selectedBackend = when (currentMode) {
+            BackendMode.FRONTEND_DEBUG -> DemoBackend()
+            BackendMode.FULL_FUNCTION -> RealBackend()
+        }
+    }
+
+    val backend: BackendInterface
+        get() = checkNotNull(selectedBackend) {
+            "Backend has not been initialized."
+        }
 }

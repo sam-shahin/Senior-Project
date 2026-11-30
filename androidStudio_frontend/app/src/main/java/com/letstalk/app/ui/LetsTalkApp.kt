@@ -33,6 +33,7 @@ import com.letstalk.app.ui.theme.PrimaryLightest
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.size
+import com.letstalk.app.api.UserDataState
 
 private object Routes {
     const val HOME = "home"
@@ -54,7 +55,10 @@ private object Routes {
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun LetsTalkApp() {
+fun LetsTalkApp(
+    userDataState: UserDataState?,
+    onRefreshUserData: () -> Unit
+) {
 
     val navController = rememberNavController()
 
@@ -80,8 +84,8 @@ fun LetsTalkApp() {
     var selectedContactName by remember {
         mutableStateOf("Jamie Doe") // default mock contact
     }
-    var selectedOrganizationName by remember {
-        mutableStateOf("Example Family Court") // default mock organization
+    var selectedOrganizationId by remember {
+        mutableStateOf<String?>(null)
     }
     var focusLegalQuestion by remember {
         mutableStateOf(false)
@@ -90,6 +94,27 @@ fun LetsTalkApp() {
         mutableStateOf("")
     }
 
+    var selectedLegalChatId by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    val selectedOrganization =
+        (userDataState as? UserDataState.Success)
+            ?.data
+            ?.savedOrganizations
+            ?.data
+            ?.firstOrNull { it.id == selectedOrganizationId }
+
+    var selectedUserChatId by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    val selectedUserChat =
+        (userDataState as? UserDataState.Success)
+            ?.data
+            ?.userChats
+            ?.data
+            ?.firstOrNull { it.id == selectedUserChatId }
 
     // Header title for the current screen
     val screenTitle = when (currentRoute) {
@@ -98,7 +123,7 @@ fun LetsTalkApp() {
         Routes.LEGAL_HELP -> "Legal Help"
         Routes.LEGAL_CHAT -> "Legal Help"
         Routes.SETTINGS -> "Settings"
-        Routes.USER_CHAT -> selectedContactName
+        Routes.USER_CHAT -> selectedUserChat?.title ?: "Messages"
         Routes.RECENT_ACTIVITY -> "Recent Activity"
         Routes.LEGAL_HISTORY -> "Legal Help History"
         Routes.ORGANIZATION -> "Organization"
@@ -174,17 +199,12 @@ fun LetsTalkApp() {
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
-                                        text = selectedContactName,
+                                        text = selectedUserChat?.title ?: "Messages",
                                         style = MaterialTheme.typography.titleMedium
                                     )
 
                                     Text(
-                                        text = when (selectedContactName) {
-                                            "Jamie Doe" -> "Co-parent"
-                                            "Riley Smith" -> "Family"
-                                            "Alex Taylor" -> "Attorney"
-                                            else -> "Contact"
-                                        },
+                                        text = "Contact",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -328,8 +348,20 @@ fun LetsTalkApp() {
 
             composable(Routes.HOME) {
                 HomeScreen(
+                    userDataState = userDataState,
                     onMessage = {
-                        navController.navigate(Routes.USER_CHAT)
+                        val recentChat = (userDataState as? UserDataState.Success)
+                            ?.data
+                            ?.userChats
+                            ?.data
+                            ?.maxByOrNull { chat ->
+                                chat.messages.maxOfOrNull { it.createdAt } ?: ""
+                            }
+
+                        if (recentChat != null) {
+                            selectedUserChatId = recentChat.id
+                            navController.navigate(Routes.USER_CHAT)
+                        }
                     },
                     onAskLegal = {
                         focusLegalQuestion = true
@@ -337,11 +369,14 @@ fun LetsTalkApp() {
                             launchSingleTop = true
                         }
                     },
-                    onRecentLegal = {
+                    onRecentLegal = { chatId ->
+                        selectedLegalChatId = chatId
+                        selectedLegalQuestion = ""
                         navController.navigate(Routes.LEGAL_CHAT)
                     },
-                    onRecentOrganization = {
-                        navController.navigate(Routes.ORGANIZATION)
+                    onRecentUser = { chatId ->
+                        selectedUserChatId = chatId
+                        navController.navigate(Routes.USER_CHAT)
                     },
                     onViewAll = {
                         navController.navigate(Routes.RECENT_ACTIVITY)
@@ -351,41 +386,65 @@ fun LetsTalkApp() {
 
             composable(Routes.LEGAL_CHAT) {
                 LegalHelpChatScreen(
-                    initialQuestion = selectedLegalQuestion
+                    initialQuestion = selectedLegalQuestion,
+                    initialChatId = selectedLegalChatId,
+                    userDataState = userDataState,
+                    onRefreshUserData = onRefreshUserData
                 )
             }
 
             composable(Routes.ORGANIZATION) {
                 OrganizationScreen(
-                    organizationName = selectedOrganizationName
+                    organization = selectedOrganization
                 )
             }
 
             composable(Routes.CONTACTS) {
                 ContactsScreen(
+                    userDataState = userDataState,
                     onContactClick = { name ->
-                        selectedContactName = name
-                        navController.navigate(Routes.USER_CHAT)
+                        val chat = (userDataState as? UserDataState.Success)
+                            ?.data
+                            ?.userChats
+                            ?.data
+                            ?.firstOrNull { it.title == name }
+
+                        if (chat != null) {
+                            selectedUserChatId = chat.id
+                            navController.navigate(Routes.USER_CHAT)
+                        }
                     },
                     onOrganizationClick = { name ->
-                        selectedOrganizationName = name
-                        navController.navigate(Routes.ORGANIZATION)
+                        val organization =
+                            (userDataState as? UserDataState.Success)
+                                ?.data
+                                ?.savedOrganizations
+                                ?.data
+                                ?.firstOrNull { it.name == name }
+
+                        if (organization != null) {
+                            selectedOrganizationId = organization.id
+                            navController.navigate(Routes.ORGANIZATION)
+                        }
                     }
                 )
             }
 
             composable(Routes.LEGAL_HELP) {
                 LegalHelpScreen(
+                    userDataState = userDataState,
                     focusQuestionOnOpen = focusLegalQuestion,
                     onQuestionFocusHandled = {
                         focusLegalQuestion = false
                     },
                     onAskQuestion = { question ->
                         selectedLegalQuestion = question
+                        selectedLegalChatId = null
                         navController.navigate(Routes.LEGAL_CHAT)
                     },
-                    onRecentQuestionClick = { question ->
-                        selectedLegalQuestion = question
+                    onRecentQuestionClick = { chatId ->
+                        selectedLegalChatId = chatId
+                        selectedLegalQuestion = ""
                         navController.navigate(Routes.LEGAL_CHAT)
                     },
                     onViewAllHistory = {
@@ -436,31 +495,46 @@ fun LetsTalkApp() {
 
             composable(Routes.USER_CHAT) {
                 UserChatScreen(
-                    contactName = selectedContactName
+                    chatId = selectedUserChatId,
+                    userDataState = userDataState,
+                    onRefreshUserData = onRefreshUserData
                 )
             }
 
             composable(Routes.RECENT_ACTIVITY) {
                 RecentActivityScreen(
-                    onPersonClick = { name ->
-                        selectedContactName = name
+                    userDataState = userDataState,
+                    onPersonClick = { chatId ->
+                        selectedUserChatId = chatId
                         navController.navigate(Routes.USER_CHAT)
                     },
-                    onLegalClick = { question ->
-                        selectedLegalQuestion = question
+                    onLegalClick = { chatId ->
+                        selectedLegalChatId = chatId
+                        selectedLegalQuestion = ""
                         navController.navigate(Routes.LEGAL_CHAT)
                     },
                     onOrganizationClick = { name ->
-                        selectedOrganizationName = name
-                        navController.navigate(Routes.ORGANIZATION)
+                        val organization =
+                            (userDataState as? UserDataState.Success)
+                                ?.data
+                                ?.savedOrganizations
+                                ?.data
+                                ?.firstOrNull { it.name == name }
+
+                        if (organization != null) {
+                            selectedOrganizationId = organization.id
+                            navController.navigate(Routes.ORGANIZATION)
+                        }
                     }
                 )
             }
 
             composable(Routes.LEGAL_HISTORY) {
                 LegalHelpHistoryScreen(
-                    onConversationClick = { question ->
-                        selectedLegalQuestion = question
+                    userDataState = userDataState,
+                    onConversationClick = { chatId ->
+                        selectedLegalChatId = chatId
+                        selectedLegalQuestion = ""
                         navController.navigate(Routes.LEGAL_CHAT)
                     }
                 )

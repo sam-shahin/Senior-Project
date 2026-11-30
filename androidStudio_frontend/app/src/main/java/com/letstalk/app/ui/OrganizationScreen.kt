@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,89 +36,76 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Button
-
-private data class OrganizationDetails(
-    val name: String,
-    val type: String,
-    val address: String,
-    val phone: String,
-    val hours: String,
-    val website: String,
-    val services: List<String>
-)
+import com.letstalk.app.api.OrganizationDetails
 
 // All records and contact information below are fictional.
-private val organizationDetails = listOf(
-    OrganizationDetails(
-        name = "Example Family Court",
-        type = "Family law, custody, and support services",
-        address = "123 Example Street\nBakersfield, CA 93301",
-        phone = "202-555-0101",
-        hours = "Monday–Friday\n8:00 AM–4:00 PM",
-        website = "www.example.org/court",
-        services = listOf(
-            "Family Law Forms",
-            "Custody Information",
-            "Filing Instructions"
-        )
-    ),
-    OrganizationDetails(
-        name = "Example Legal Aid Center",
-        type = "Legal assistance and family law guidance",
-        address = "456 Example Avenue\nBakersfield, CA 93301",
-        phone = "202-555-0102",
-        hours = "Monday–Friday\n9:00 AM–5:00 PM",
-        website = "www.example.org/legal-aid",
-        services = listOf(
-            "Legal Assistance",
-            "Application Forms",
-            "Eligibility Information"
-        )
-    ),
-    OrganizationDetails(
-        name = "Example Mediation Center",
-        type = "Family mediation and conflict resolution",
-        address = "789 Example Road\nBakersfield, CA 93301",
-        phone = "202-555-0103",
-        hours = "Monday–Friday\n9:00 AM–4:00 PM",
-        website = "www.example.org/mediation",
-        services = listOf(
-            "Mediation Services",
-            "Appointment Information",
-            "Preparation Guide"
-        )
-    ),
-    OrganizationDetails(
-        name = "Example Community Center",
-        type = "Community programs and family support",
-        address = "100 Example Boulevard\nBakersfield, CA 93301",
-        phone = "202-555-0104",
-        hours = "Monday–Saturday\n9:00 AM–6:00 PM",
-        website = "www.example.org/community",
-        services = listOf(
-            "Family Support Programs",
-            "Community Assistance",
-            "Program Information"
-        )
-    )
-)
+//private val organizationDetails = listOf(
+//    OrganizationDetails(
+//        name = "Example Family Court",
+//        type = "Family law, custody, and support services",
+//        address = "123 Example Street\nBakersfield, CA 93301",
+//        phone = "202-555-0101",
+//        hours = "Monday–Friday\n8:00 AM–4:00 PM",
+//        website = "www.example.org/court",
+//        services = listOf(
+//            "Family Law Forms",
+//            "Custody Information",
+//            "Filing Instructions"
+//        )
+//    ),
+//    OrganizationDetails(
+//        name = "Example Legal Aid Center",
+//        type = "Legal assistance and family law guidance",
+//        address = "456 Example Avenue\nBakersfield, CA 93301",
+//        phone = "202-555-0102",
+//        hours = "Monday–Friday\n9:00 AM–5:00 PM",
+//        website = "www.example.org/legal-aid",
+//        services = listOf(
+//            "Legal Assistance",
+//            "Application Forms",
+//            "Eligibility Information"
+//        )
+//    ),
+//    OrganizationDetails(
+//        name = "Example Mediation Center",
+//        type = "Family mediation and conflict resolution",
+//        address = "789 Example Road\nBakersfield, CA 93301",
+//        phone = "202-555-0103",
+//        hours = "Monday–Friday\n9:00 AM–4:00 PM",
+//        website = "www.example.org/mediation",
+//        services = listOf(
+//            "Mediation Services",
+//            "Appointment Information",
+//            "Preparation Guide"
+//        )
+//    ),
+//    OrganizationDetails(
+//        name = "Example Community Center",
+//        type = "Community programs and family support",
+//        address = "100 Example Boulevard\nBakersfield, CA 93301",
+//        phone = "202-555-0104",
+//        hours = "Monday–Saturday\n9:00 AM–6:00 PM",
+//        website = "www.example.org/community",
+//        services = listOf(
+//            "Family Support Programs",
+//            "Community Assistance",
+//            "Program Information"
+//        )
+//    )
+//)
 
 @Composable
 fun OrganizationScreen(
-    organizationName: String
+    organization: OrganizationDetails?
 ) {
-    val organization = organizationDetails.find {
-        it.name == organizationName
-    } ?: OrganizationDetails(
-        name = organizationName,
-        type = "Organization",
-        address = "Not available",
-        phone = "",
-        hours = "Not available",
-        website = "Not available",
-        services = emptyList()
-    )
+    if (organization == null) {
+        Text(
+            text = "Unable to load organization.",
+            modifier = Modifier.padding(16.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        return
+    }
 
     val context = LocalContext.current
 

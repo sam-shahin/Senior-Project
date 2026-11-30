@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +44,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.letstalk.app.api.BackendManager
+import com.letstalk.app.api.UserDataState
+import kotlinx.coroutines.launch
 
 private data class LegalChatMessage(
     val text: String,
@@ -52,19 +56,97 @@ private data class LegalChatMessage(
 
 @Composable
 fun LegalHelpChatScreen(
-    initialQuestion: String
+    initialQuestion: String,
+    initialChatId: String?,
+    userDataState: UserDataState?,
+    onRefreshUserData: () -> Unit
 ) {
-    val messages = remember(initialQuestion) {
+
+    val userData = (userDataState as? UserDataState.Success)?.data
+
+    var activeChatId by remember(initialQuestion, initialChatId) {
+        mutableStateOf(initialChatId)
+    }
+
+    val selectedChat = userData?.legalHelpChats?.data
+        ?.firstOrNull { it.id == activeChatId }
+
+
+    // Keep the visible conversation stable while refreshed data is loading.
+    val messages = remember(initialQuestion, initialChatId) {
         mutableStateListOf<LegalChatMessage>().apply {
-            if (initialQuestion.isNotBlank()) {
-                add(
+            if (initialChatId == null && initialQuestion.isNotBlank()) {
+                add(LegalChatMessage(text = initialQuestion, fromUser = true))
+            }
+        }
+    }
+
+    // When the backend returns an updated history, display that saved history.
+    LaunchedEffect(selectedChat?.messages) {
+        selectedChat?.let { chat ->
+            messages.clear()
+            chat.messages.sortedBy { it.createdAt }.forEach { message ->
+                messages.add(
                     LegalChatMessage(
-                        text = initialQuestion,
-                        fromUser = true
+                        text = message.text,
+                        fromUser = message.senderId == "user-1"
                     )
                 )
-                add(createMockLegalResponse())
             }
+        }
+    }
+
+    val scope = rememberCoroutineScope()
+    var answerLoading by remember { mutableStateOf(false) }
+    var answerError by remember { mutableStateOf(false) }
+
+    fun requestAnswer(question: String) {
+        if (answerLoading) return
+
+        answerLoading = true
+        answerError = false
+
+        scope.launch {
+            try {
+                val result = BackendManager.backend.askLegalQuestion(
+                    question = question,
+                    chatId = activeChatId
+                )
+
+                if (result.chatId.isNotBlank()) {
+                    activeChatId = result.chatId
+                }
+
+                val answer = result.answer
+
+                messages.add(
+                    LegalChatMessage(
+                        text = listOf(
+                            answer.shortAnswer,
+                            answer.explanation
+                        ).filter { it.isNotBlank() }
+                            .joinToString("\n\n"),
+                        fromUser = false,
+                        sources = answer.sources.map {
+                            "${it.title}: ${it.url}"
+                        }
+                    )
+                )
+
+                onRefreshUserData()
+
+            } catch (e: Exception) {
+                answerError = true
+            } finally {
+                answerLoading = false
+            }
+        }
+    }
+
+    // Submit a new conversation's first question once, not after each refresh.
+    LaunchedEffect(initialQuestion, initialChatId) {
+        if (initialChatId == null && initialQuestion.isNotBlank()) {
+            requestAnswer(initialQuestion)
         }
     }
 
@@ -82,18 +164,17 @@ fun LegalHelpChatScreen(
     fun sendQuestion() {
         val question = questionText.trim()
 
-        if (question.isNotEmpty()) {
-            messages.add(
-                LegalChatMessage(
-                    text = question,
-                    fromUser = true
-                )
+        if (question.isEmpty() || answerLoading) return
+
+        messages.add(
+            LegalChatMessage(
+                text = question,
+                fromUser = true
             )
+        )
 
-            messages.add(createMockLegalResponse())
-
-            questionText = ""
-        }
+        questionText = ""
+        requestAnswer(question)
     }
 
     // Scroll to the newest message when the conversation grows.
@@ -140,6 +221,21 @@ fun LegalHelpChatScreen(
             items(messages) { message ->
                 LegalMessageBubble(message)
             }
+
+            if (answerLoading) {
+                item {
+                    Text("Loading...")
+                }
+            }
+
+            if (answerError) {
+                item {
+                    Text(
+                        text = "Unable to load legal answer.",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
 
         HorizontalDivider(
@@ -178,7 +274,7 @@ fun LegalHelpChatScreen(
 
             FilledIconButton(
                 onClick = { sendQuestion() },
-                enabled = questionText.isNotBlank(),
+                enabled = questionText.isNotBlank() && !answerLoading,
                 modifier = Modifier.size(52.dp)
             ) {
                 Icon(
@@ -293,15 +389,3 @@ private fun LegalMessageBubble(
     }
 }
 
-// Placeholder response for UI testing.
-// No legal claims or source citations are generated here.
-private fun createMockLegalResponse(): LegalChatMessage {
-    return LegalChatMessage(
-        text = "This is a sample Legal Help response. In the completed application, this area will display information relevant to the question, along with supporting legal sources.",
-        fromUser = false,
-        sources = listOf(
-            "Sample legal source (placeholder)",
-            "Additional reference (placeholder)"
-        )
-    )
-}

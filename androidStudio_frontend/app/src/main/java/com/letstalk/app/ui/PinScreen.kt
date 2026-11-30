@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import com.letstalk.app.ui.theme.AppPrimaryColor
 import com.letstalk.app.ui.theme.PrimaryLight
 import com.letstalk.app.ui.theme.PrimaryLightest
+import androidx.compose.material3.Button
+import com.letstalk.app.api.BackendManager
 
 // Change this value to set the required PIN.
 private const val REQUIRED_PIN = "5555"

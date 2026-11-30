@@ -23,45 +23,61 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.letstalk.app.api.UserDataState
 
-private data class LegalHistoryEntry(
-    val question: String,
-    val preview: String,
-    val date: String
-)
-
-private val mockLegalHistory = listOf(
-    LegalHistoryEntry(
-        question = "Understanding joint custody",
-        preview = "General information about custody arrangements.",
-        date = "November 12"
-    ),
-    LegalHistoryEntry(
-        question = "Changing a parenting schedule",
-        preview = "Information about modifying parenting arrangements.",
-        date = "November 10"
-    ),
-    LegalHistoryEntry(
-        question = "Preparing for a family court hearing",
-        preview = "General preparation and court procedures.",
-        date = "November 7"
-    ),
-    LegalHistoryEntry(
-        question = "How is child support determined?",
-        preview = "An overview of child support considerations.",
-        date = "November 4"
-    ),
-    LegalHistoryEntry(
-        question = "What happens if a parenting plan is not followed?",
-        preview = "General information about parenting-plan compliance.",
-        date = "October 29"
-    )
-)
+//private data class LegalHistoryEntry(
+//    val question: String,
+//    val preview: String,
+//    val date: String
+//)
+//
+//private val mockLegalHistory = listOf(
+//    LegalHistoryEntry(
+//        question = "Understanding joint custody",
+//        preview = "General information about custody arrangements.",
+//        date = "November 12"
+//    ),
+//    LegalHistoryEntry(
+//        question = "Changing a parenting schedule",
+//        preview = "Information about modifying parenting arrangements.",
+//        date = "November 10"
+//    ),
+//    LegalHistoryEntry(
+//        question = "Preparing for a family court hearing",
+//        preview = "General preparation and court procedures.",
+//        date = "November 7"
+//    ),
+//    LegalHistoryEntry(
+//        question = "How is child support determined?",
+//        preview = "An overview of child support considerations.",
+//        date = "November 4"
+//    ),
+//    LegalHistoryEntry(
+//        question = "What happens if a parenting plan is not followed?",
+//        preview = "General information about parenting-plan compliance.",
+//        date = "October 29"
+//    )
+//)
 
 @Composable
 fun LegalHelpHistoryScreen(
+    userDataState: UserDataState?,
     onConversationClick: (String) -> Unit
 ) {
+    val userData = (userDataState as? UserDataState.Success)?.data
+
+    val legalChats = userData?.legalHelpChats?.data.orEmpty()
+
+    val dataLoading =
+        userDataState == UserDataState.Loading || userDataState == null
+
+    val dataError =
+        userDataState is UserDataState.Error ||
+                userData?.legalHelpChats?.status in listOf("error", "unavailable")
+
+    val history = legalChats.sortedByDescending { chat ->
+        chat.messages.maxOfOrNull { it.createdAt } ?: ""
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -74,60 +90,86 @@ fun LegalHelpHistoryScreen(
             )
         }
 
-        items(mockLegalHistory) { entry ->
-            OutlinedCard(
-                onClick = {
-                    onConversationClick(entry.question)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = 14.dp,
-                            vertical = 10.dp
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.History,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
+        when {
+            dataLoading -> {
+                item {
+                    Text("Loading...")
+                }
+            }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+            dataError -> {
+                item {
+                    Text("Unable to load data.")
+                }
+            }
+
+            history.isEmpty() -> {
+                item {
+                    Text("No previous conversations yet.")
+                }
+            }
+
+            else -> {
+                items(history) { chat ->
+                    OutlinedCard(
+                        onClick = {
+                            onConversationClick(chat.id)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp)
                     ) {
-                        Text(
-                            text = entry.question,
-                            style = MaterialTheme.typography.titleSmall
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = 14.dp,
+                                    vertical = 10.dp
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.History,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
 
-                        Text(
-                            text = entry.preview,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = chat.title,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
 
-                        Text(
-                            text = entry.date,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                                Text(
+                                    text = chat.messages.lastOrNull()?.text
+                                        ?: "No messages yet.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                Text(
+                                    text = chat.messages.lastOrNull()?.createdAt
+                                        ?.take(10)
+                                        ?: "",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
                 }
             }
         }
+
     }
 }

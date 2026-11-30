@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import com.letstalk.app.ui.theme.AppPrimaryColor
 import com.letstalk.app.ui.theme.PrimaryLight
 import com.letstalk.app.ui.theme.PrimaryLightest
+import com.letstalk.app.api.BackendManager
+import com.letstalk.app.api.BackendMode
 
 @Composable
 fun SignInScreen(
@@ -185,13 +187,41 @@ fun SignInScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            // Sign up navigation
-            TextButton(onClick = onSignUp) {
+//            // Sign up navigation
+//            TextButton(onClick = onSignUp) {
+//                Text(
+//                    text = buildAnnotatedString {
+//                        withStyle(
+//                            SpanStyle(
+//                                color = MaterialTheme.colorScheme.onSurface
+//                            )
+//                        ) {
+//                            append("Don't have an account? ")
+//                        }
+//
+//                        withStyle(
+//                            SpanStyle(
+//                                color = AppPrimaryColor,
+//                                fontWeight = FontWeight.Bold
+//                            )
+//                        ) {
+//                            append("Sign Up")
+//                        }
+//                    }
+//                )
+//            }
+
+            // Sign up navigation (disabled for Expo)
+            TextButton(
+                onClick = {},
+                enabled = false
+            ) {
                 Text(
                     text = buildAnnotatedString {
                         withStyle(
                             SpanStyle(
-                                color = MaterialTheme.colorScheme.onSurface
+//                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = Color.Gray
                             )
                         ) {
                             append("Don't have an account? ")
@@ -199,12 +229,34 @@ fun SignInScreen(
 
                         withStyle(
                             SpanStyle(
-                                color = AppPrimaryColor,
+//                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = Color.Gray,
                                 fontWeight = FontWeight.Bold
                             )
                         ) {
                             append("Sign Up")
                         }
+                    }
+                )
+            }
+
+            // Expo backend mode toggle - removable after development
+            Spacer(Modifier.height(24.dp))
+
+            Button(
+                onClick = {
+                    val nextMode = when (BackendManager.currentMode) {
+                        BackendMode.FRONTEND_DEBUG -> BackendMode.FULL_FUNCTION
+                        BackendMode.FULL_FUNCTION -> BackendMode.FRONTEND_DEBUG
+                    }
+
+                    BackendManager.selectMode(nextMode)
+                }
+            ) {
+                Text(
+                    text = when (BackendManager.currentMode) {
+                        BackendMode.FRONTEND_DEBUG -> "Mode: Frontend Debug"
+                        BackendMode.FULL_FUNCTION -> "Mode: Full Function"
                     }
                 )
             }

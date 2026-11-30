@@ -24,57 +24,59 @@ import androidx.compose.foundation.layout.imePadding
 import com.letstalk.app.ui.theme.AppPrimaryColor
 import com.letstalk.app.ui.theme.PrimaryLight
 import com.letstalk.app.ui.theme.PrimaryWhite
+import com.letstalk.app.api.UserDataState
 
-private data class Contact(
-    val name: String,
-    val relationship: String
-)
-
-private data class SavedOrganization(
-    val name: String,
-    val description: String,
-    val icon: ImageVector
-)
-
-private val mockContacts = listOf(
-    Contact("Jamie Doe", "Co-parent"),
-    Contact("Riley Smith", "Family"),
-    Contact("Alex Taylor", "Attorney")
-)
-
-
-private data class Organization(
-    val name: String,
-    val description: String,
-    val icon: ImageVector
-)
-
-private val mockOrganizations = listOf(
-    Organization(
-        "Example Family Court",
-        "Family law, custody, and support services",
-        Icons.Default.AccountBalance
-    ),
-    Organization(
-        "Example Legal Aid Center",
-        "Legal assistance and family law guidance",
-        Icons.Default.Gavel
-    ),
-    Organization(
-        "Example Mediation Center",
-        "Family mediation and conflict resolution",
-        Icons.Default.Groups
-    ),
-    Organization(
-        "Example Community Center",
-        "Community programs and family support",
-        Icons.Default.LocationCity
-    )
-)
+//private data class Contact(
+//    val name: String,
+//    val relationship: String
+//)
+//
+//private data class SavedOrganization(
+//    val name: String,
+//    val description: String,
+//    val icon: ImageVector
+//)
+//
+//private val mockContacts = listOf(
+//    Contact("Jamie Doe", "Co-parent"),
+//    Contact("Riley Smith", "Family"),
+//    Contact("Alex Taylor", "Attorney")
+//)
+//
+//
+//private data class Organization(
+//    val name: String,
+//    val description: String,
+//    val icon: ImageVector
+//)
+//
+//private val mockOrganizations = listOf(
+//    Organization(
+//        "Example Family Court",
+//        "Family law, custody, and support services",
+//        Icons.Default.AccountBalance
+//    ),
+//    Organization(
+//        "Example Legal Aid Center",
+//        "Legal assistance and family law guidance",
+//        Icons.Default.Gavel
+//    ),
+//    Organization(
+//        "Example Mediation Center",
+//        "Family mediation and conflict resolution",
+//        Icons.Default.Groups
+//    ),
+//    Organization(
+//        "Example Community Center",
+//        "Community programs and family support",
+//        Icons.Default.LocationCity
+//    )
+//)
 
 
 @Composable
 fun ContactsScreen(
+    userDataState: UserDataState?,
     onContactClick: (String) -> Unit,
     onOrganizationClick: (String) -> Unit
 ) {
@@ -82,14 +84,28 @@ fun ContactsScreen(
         mutableStateOf("")
     }
 
-    val filteredContacts = mockContacts.filter {
-        it.name.contains(searchQuery, ignoreCase = true) ||
-                it.relationship.contains(searchQuery, ignoreCase = true)
+    val userData = (userDataState as? UserDataState.Success)?.data
+
+    val contacts = userData?.contacts?.data.orEmpty()
+    val organizations = userData?.savedOrganizations?.data.orEmpty()
+
+    val contactsError =
+        userDataState is UserDataState.Error ||
+                userData?.contacts?.status in listOf("error", "unavailable")
+
+    val organizationsError =
+        userDataState is UserDataState.Error ||
+                userData?.savedOrganizations?.status in listOf("error", "unavailable")
+
+    val dataLoading =
+        userDataState == UserDataState.Loading || userDataState == null
+
+    val filteredContacts = contacts.filter {
+        it.name.contains(searchQuery, ignoreCase = true)
     }
 
-    val filteredOrganizations = mockOrganizations.filter {
-        it.name.contains(searchQuery, ignoreCase = true) ||
-                it.description.contains(searchQuery, ignoreCase = true)
+    val filteredOrganizations = organizations.filter {
+        it.name.contains(searchQuery, ignoreCase = true)
     }
 
     val focusManager = LocalFocusManager.current
@@ -158,63 +174,99 @@ fun ContactsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
+
             // People section
-            if (filteredContacts.isNotEmpty()) {
-                item {
-                    SectionHeading(
-                        title = "People",
-                        icon = Icons.Default.Groups
-                    )
+            item {
+                SectionHeading(
+                    title = "People",
+                    icon = Icons.Default.Groups
+                )
+            }
+
+            when {
+                dataLoading -> {
+                    item { Text("Loading...") }
                 }
 
-                items(filteredContacts) { contact ->
-                    DirectoryItem(
-                        title = contact.name,
-                        subtitle = contact.relationship,
-                        icon = Icons.Default.Person,
-                        onClick = {
-                            onContactClick(contact.name)
-                        }
-                    )
+                contactsError -> {
+                    item { Text("Unable to load data.") }
+                }
+
+                filteredContacts.isEmpty() -> {
+                    item {
+                        Text(
+                            text = if (searchQuery.isNotBlank()) {
+                                "No matching people."
+                            } else {
+                                "No contacts yet."
+                            },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                else -> {
+                    items(filteredContacts) { contact ->
+                        DirectoryItem(
+                            title = contact.name,
+                            subtitle = "Contact",
+                            icon = Icons.Default.Person,
+                            onClick = {
+                                onContactClick(contact.name)
+                            }
+                        )
+                    }
                 }
             }
 
             // Organizations section
-            if (filteredOrganizations.isNotEmpty()) {
-                item {
-                    Spacer(Modifier.height(4.dp))
+            item {
+                Spacer(Modifier.height(4.dp))
 
-                    SectionHeading(
-                        title = "Saved Organizations",
-                        icon = Icons.Default.AccountBalance
-                    )
+                SectionHeading(
+                    title = "Organizations",
+                    icon = Icons.Default.AccountBalance
+                )
+            }
+
+            when {
+                dataLoading -> {
+                    item { Text("Loading...") }
                 }
 
-                items(filteredOrganizations) { organization ->
-                    DirectoryItem(
-                        title = organization.name,
-                        subtitle = organization.description,
-                        icon = organization.icon,
-                        onClick = {
-                            onOrganizationClick(organization.name)
-                        }
-                    )
+                organizationsError -> {
+                    item { Text("Unable to load data.") }
+                }
+
+                filteredOrganizations.isEmpty() -> {
+                    item {
+                        Text(
+                            text = if (searchQuery.isNotBlank()) {
+                                "No matching organizations."
+                            } else {
+                                "No saved organizations yet."
+                            },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                else -> {
+                    items(filteredOrganizations) { organization ->
+                        DirectoryItem(
+                            title = organization.name,
+                            subtitle = organization.phone
+                                ?: organization.website
+                                ?: "Saved organization",
+                            icon = Icons.Default.AccountBalance,
+                            onClick = {
+                                onOrganizationClick(organization.name)
+                            }
+                        )
+                    }
                 }
             }
 
-            // No search results
-            if (
-                filteredContacts.isEmpty() &&
-                filteredOrganizations.isEmpty()
-            ) {
-                item {
-                    Text(
-                        text = "No matching people or organizations.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 24.dp)
-                    )
-                }
-            }
         }
     }
 

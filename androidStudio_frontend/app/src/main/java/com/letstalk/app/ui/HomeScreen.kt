@@ -15,14 +15,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Balance
-import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.QuestionAnswer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,20 +37,87 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.letstalk.app.api.BackendChat
+import com.letstalk.app.api.UserDataState
 import com.letstalk.app.ui.theme.AppPrimaryColor
 import com.letstalk.app.ui.theme.PrimaryLight
 import com.letstalk.app.ui.theme.PrimaryLighter
 import com.letstalk.app.ui.theme.PrimaryLightest
 import com.letstalk.app.ui.theme.PrimaryWhite
 
+private data class HomeActivity(
+    val id: String,
+    val title: String,
+    val timestamp: String,
+    val isLegal: Boolean
+)
+
 @Composable
 fun HomeScreen(
+    userDataState: UserDataState?,
     onMessage: () -> Unit,
     onAskLegal: () -> Unit,
-    onRecentLegal: () -> Unit,
-    onRecentOrganization: () -> Unit,
+    onRecentLegal: (String) -> Unit,
+    onRecentUser: (String) -> Unit,
     onViewAll: () -> Unit
 ) {
+
+    val userData = (userDataState as? UserDataState.Success)?.data
+
+    val userChats = userData?.userChats?.data
+    val legalChats = userData?.legalHelpChats?.data
+
+    // Find the most recently active user conversation.
+    fun latestChat(chats: List<BackendChat>?): BackendChat? {
+        return chats?.maxByOrNull { chat ->
+            chat.messages.maxOfOrNull { it.createdAt } ?: ""
+        }
+    }
+
+    val recentUserChat = latestChat(userChats)
+
+
+    // User-chat activity, excluding the featured conversation.
+    val userActivities = userChats.orEmpty()
+        .filter { chat ->
+            chat.id != recentUserChat?.id && chat.messages.isNotEmpty()
+        }
+        .map { chat ->
+            HomeActivity(
+                id = chat.id,
+                title = chat.title,
+                timestamp = chat.messages.maxOf { it.createdAt },
+                isLegal = false
+            )
+        }
+
+    // Legal-help conversation activity.
+    val legalActivities = legalChats.orEmpty()
+        .filter { it.messages.isNotEmpty() }
+        .map { chat ->
+            HomeActivity(
+                id = chat.id,
+                title = chat.title,
+                timestamp = chat.messages.maxOf { it.createdAt },
+                isLegal = true
+            )
+        }
+
+    // Combine, sort, and keep the three most recent entries.
+    val recentActivities = (userActivities + legalActivities)
+        .sortedByDescending { it.timestamp }
+        .take(3)
+
+
+    val dataError = userDataState is UserDataState.Error
+    val dataLoading = userDataState == UserDataState.Loading
+
+    val userChatsError = dataError ||
+            userData?.userChats?.status in listOf("error", "unavailable")
+
+    val legalChatsError = dataError ||
+            userData?.legalHelpChats?.status in listOf("error", "unavailable")
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -69,7 +137,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Hi, Jamie",
+                        text = "Hi, Taylor",
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -89,6 +157,7 @@ fun HomeScreen(
         item {
             Card(
                 onClick = onMessage,
+                enabled = recentUserChat != null,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
@@ -111,7 +180,12 @@ fun HomeScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Message Jamie Doe",
+                            text = when {
+                                dataLoading -> "Loading..."
+                                userChatsError -> "Unable to load data."
+                                recentUserChat == null -> "No conversations yet"
+                                else -> "Message ${recentUserChat.title}"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             color = Color.White
                         )
@@ -119,7 +193,11 @@ fun HomeScreen(
                         Spacer(Modifier.height(4.dp))
 
                         Text(
-                            text = "Continue your conversation",
+                            text = if (recentUserChat != null) {
+                                "Continue your conversation"
+                            } else {
+                                "Your conversations will appear here."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White
                         )
@@ -211,27 +289,58 @@ fun HomeScreen(
             }
         }
 
-        // Recent legal help conversation
-        item {
-            RecentActivityCard(
-                icon = Icons.Default.Balance,
-                title = "Custody and parenting time",
-                description = "Legal Help conversation",
-                date = "Yesterday",
-                onClick = onRecentLegal
-            )
+
+        // Recent Activity content
+        when {
+            dataLoading -> {
+                item {
+                    Text("Loading...")
+                }
+            }
+
+            dataError -> {
+                item {
+                    Text("Unable to load data.")
+                }
+            }
+
+            else -> {
+                items(recentActivities) { activity ->
+                    RecentActivityCard(
+                        icon = if (activity.isLegal) {
+                            Icons.Default.QuestionAnswer
+                        } else {
+                            Icons.AutoMirrored.Filled.Chat
+                        },
+                        title = activity.title,
+                        description = if (activity.isLegal) {
+                            "Legal Help conversation"
+                        } else {
+                            "Recent message"
+                        },
+                        date = activity.timestamp.take(10),
+                        onClick = {
+                            if (activity.isLegal) {
+                                onRecentLegal(activity.id)
+                            } else {
+                                onRecentUser(activity.id)
+                            }
+                        }
+                    )
+                }
+
+                if (userChatsError || legalChatsError) {
+                    item {
+                        Text("Unable to load data.")
+                    }
+                } else if (recentActivities.isEmpty()) {
+                    item {
+                        Text("No recent activity yet.")
+                    }
+                }
+            }
         }
 
-        // Recent organization
-        item {
-            RecentActivityCard(
-                icon = Icons.Default.BookmarkBorder,
-                title = "Co-Parenting Guide",
-                description = "Saved legal organization",
-                date = "Nov 3",
-                onClick = onRecentOrganization
-            )
-        }
     }
 }
 
