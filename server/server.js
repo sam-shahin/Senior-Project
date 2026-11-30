@@ -46,6 +46,105 @@ app.get('/api/answers/:slug', async (req, res) => {
   }
 });
 
+// ---------------------------------------------------------------------
+// User data + chat messages (routes the Android app calls)
+// GET uses DATABASE_URL (app_readonly). POST needs a role that can insert
+// into messages (app_chat_writer) -> CHAT_WRITER_DATABASE_URL in .env.
+// ---------------------------------------------------------------------
+const writerPool = new Pool({
+  connectionString: process.env.CHAT_WRITER_DATABASE_URL || process.env.DATABASE_URL,
+});
+const DEMO_USER_ID = 'user-1'; // until real auth exists
+
+// Q1 from database/user_data_queries.sql, except savedOrganizations now
+// includes every field BackendApi.kt's parseOrganization() requires
+// (type, address, hours, services). Without them Android throws a
+// JSONException and shows "Unable to load data."
+const USER_DATA_SQL = `
+WITH chat_json AS (
+  SELECT c.kind, c.created_at,
+         json_build_object(
+           'id', c.id, 'title', c.title,
+           'messages', COALESCE((
+              SELECT json_agg(json_build_object(
+                       'id', m.id::text, 'senderId', m.sender_id, 'text', m.body,
+                       'createdAt', to_char(m.created_at AT TIME ZONE 'UTC',
+                                            'YYYY-MM-DD"T"HH24:MI:SS"Z"'))
+                     ORDER BY m.created_at, m.id)
+              FROM messages m WHERE m.chat_id = c.id), '[]'::json)
+         ) AS obj
+  FROM chats c WHERE c.owner_user_id = $1
+),
+sections AS (
+  SELECT
+    COALESCE((SELECT json_agg(json_build_object('id', id, 'name', name) ORDER BY id)
+              FROM contacts WHERE owner_user_id = $1), '[]'::json) AS contacts,
+    COALESCE((SELECT json_agg(json_build_object(
+                'id', id, 'name', name,
+                'type', '', 'address', '', 'hours', '',
+                'phone', COALESCE(phone, ''), 'website', COALESCE(website, ''),
+                'services', '[]'::json) ORDER BY id)
+              FROM saved_organizations WHERE owner_user_id = $1), '[]'::json) AS orgs,
+    COALESCE((SELECT json_agg(obj ORDER BY created_at)
+              FROM chat_json WHERE kind = 'user'), '[]'::json) AS user_chats,
+    COALESCE((SELECT json_agg(obj ORDER BY created_at)
+              FROM chat_json WHERE kind = 'legal_help'), '[]'::json) AS legal_chats
+)
+SELECT json_build_object(
+  'contacts', json_build_object('status',
+     CASE WHEN json_array_length(contacts) > 0 THEN 'success' ELSE 'empty' END, 'data', contacts),
+  'savedOrganizations', json_build_object('status',
+     CASE WHEN json_array_length(orgs) > 0 THEN 'success' ELSE 'empty' END, 'data', orgs),
+  'userChats', json_build_object('status',
+     CASE WHEN json_array_length(user_chats) > 0 THEN 'success' ELSE 'empty' END, 'data', user_chats),
+  'legalHelpChats', json_build_object('status',
+     CASE WHEN json_array_length(legal_chats) > 0 THEN 'success' ELSE 'empty' END, 'data', legal_chats)
+) AS body
+FROM sections`;
+
+// Q2 from database/user_data_queries.sql
+const POST_MESSAGE_SQL = `
+INSERT INTO messages (chat_id, sender_id, body)
+SELECT c.id, $2, $3 FROM chats c
+WHERE c.id = $1 AND c.owner_user_id = $2
+RETURNING json_build_object(
+  'id', id::text, 'chatId', chat_id, 'senderId', sender_id, 'text', body,
+  'createdAt', to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+) AS body`;
+
+app.use((req, res, next) => {
+  console.log('Incoming:', req.method, req.url);
+  next();
+});
+app.use(express.json());
+
+app.get('/api/user-data', async (req, res) => {
+  try {
+    const result = await pool.query(USER_DATA_SQL, [DEMO_USER_ID]);
+    return res.status(200).json(result.rows[0].body);
+  } catch (err) {
+    console.error('user-data query failed:', err.code, err.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
+app.post('/api/chats/:id/messages', async (req, res) => {
+  const text = req.body && req.body.text;
+  if (typeof text !== 'string' || text.trim().length === 0 || text.length > 2000) {
+    return res.status(400).json({ error: 'Message text must be 1-2000 characters' });
+  }
+  try {
+    const result = await writerPool.query(POST_MESSAGE_SQL, [req.params.id, DEMO_USER_ID, text]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Chat not found' });
+    }
+    return res.status(201).json(result.rows[0].body);
+  } catch (err) {
+    console.error('post message failed:', err.code, err.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
 //frontend to backend connection testing (Brian)
 // app.get('/api/test', (req, res) => {
 //   res.status(200).json({ message: 'Connection successful' });
@@ -58,10 +157,10 @@ app.get('/api/test', (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-// app.listen(PORT, () => console.log(`Listening on port ${PORT}`));
+// app.listen(PORT, '0.0.0.0', () => console.log(`Listening on port ${PORT}`));
 
 //debug testing
-const server = app.listen(PORT, () =>
+const server = app.listen(PORT, '0.0.0.0', () =>
     console.log(`Listening on port ${PORT}`)
 );
 server.on('clientError', (error) => {
@@ -69,11 +168,6 @@ server.on('clientError', (error) => {
 });
 
 //frontend to backend connection testing (Brian)
-app.use(express.json());
-app.use((req, res, next) => {
-  console.log("Incoming:", req.method, req.url);
-  next();
-});
 
 app.post('/api/test-answer', (req, res) => {
   const question = req.body.question;
