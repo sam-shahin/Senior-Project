@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ui_v01"
+    namespace = "com.letstalk.app"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.ui_v01"
+        applicationId = "com.letstalk.app"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
@@ -53,4 +53,5 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation("androidx.navigation:navigation-compose:2.9.6")
+    implementation("androidx.compose.material:material-icons-extended")
 }

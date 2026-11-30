@@ -1,4 +1,4 @@
-package com.example.ui_v01
+package com.letstalk.app.mock
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button

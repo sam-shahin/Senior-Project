@@ -1,4 +1,4 @@
-package com.example.ui_v01
+package com.letstalk.app.mock
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -10,11 +10,15 @@ suspend fun getBackendTestResponse(question: String): MockResponse =
     withContext(Dispatchers.IO) {
 
         val connection = URL(
-            "http://127.0.0.1:3000/api/test-answer"
+//            "http://127.0.0.1:3000/api/test-answer"
+//            "http://192.168.1.120:3000/api/test-answer"
+//            "http://10.0.2.2:3000/api/test-answer"
+            "http://10.0.2.2:3000/api/answers/visitation-support-unpaid"
         ).openConnection() as HttpURLConnection
 
         try {
-            connection.requestMethod = "POST"
+//            connection.requestMethod = "POST"
+            connection.requestMethod = "GET"
             connection.doOutput = true
             connection.connectTimeout = 5000
             connection.readTimeout = 5000
