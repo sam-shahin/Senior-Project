@@ -75,6 +75,10 @@ fun HomeScreen(
     }
 
     val recentUserChat = latestChat(userChats)
+    // Expo-only display association: contact and chat lists share the same order.
+    val recentChatIndex = userChats?.indexOfFirst { it.id == recentUserChat?.id } ?: -1
+    val recentContactName = userData?.contacts?.data?.getOrNull(recentChatIndex)?.name
+
 
 
     // User-chat activity, excluding the featured conversation.
@@ -184,7 +188,7 @@ fun HomeScreen(
                                 dataLoading -> "Loading..."
                                 userChatsError -> "Unable to load data."
                                 recentUserChat == null -> "No conversations yet"
-                                else -> "Message ${recentUserChat.title}"
+                                else -> "Message ${recentContactName ?: recentUserChat.title}"
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = Color.White

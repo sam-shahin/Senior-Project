@@ -218,9 +218,7 @@ class DemoBackend : BackendInterface {
         // Generic response from the other participant
         val mockReply = BackendMessage(
             id = UUID.randomUUID().toString(),
-            senderId = contacts.firstOrNull {
-                it.name == chat.title
-            }?.id ?: "demo-contact",
+            senderId = contacts.getOrNull(chatIndex)?.id ?: "demo-contact",  //---------THIS IS A BANDAID BECAUSE THERE IS NO ID ASSOCATION BETWEEN CHATS AND USERS YET
             text = "This is an automated demo response.",
             createdAt = Instant.now().toString()
         )

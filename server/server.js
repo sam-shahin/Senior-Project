@@ -29,8 +29,18 @@ const SQL = `
   GROUP BY a.id
 `;
 
+// Translate frontend keywords into database answer identifiers (backend 'parsing')
+const LEGAL_SLUG_MAP = {
+  visitation: 'visitation-support-unpaid',
+  holiday: 'holiday-schedule-change',
+  relocation: 'relocation-move-away',
+  school: 'school-decision-legal-custody',
+  communication: 'coparent-communication-rules',
+  pickup: 'exchange-pickup-late'
+};
+
 app.get('/api/answers/:slug', async (req, res) => {
-  const slug = req.params.slug;
+  const slug = LEGAL_SLUG_MAP[req.params.slug] || req.params.slug;
   if (slug.length > 100 || !SLUG_RE.test(slug)) {
     return res.status(400).json({ error: 'Invalid answer identifier' });
   }
@@ -130,18 +140,66 @@ app.get('/api/user-data', async (req, res) => {
 
 app.post('/api/chats/:id/messages', async (req, res) => {
   const text = req.body && req.body.text;
-  if (typeof text !== 'string' || text.trim().length === 0 || text.length > 2000) {
-    return res.status(400).json({ error: 'Message text must be 1-2000 characters' });
+
+  if (
+      typeof text !== 'string' ||
+      text.trim().length === 0 ||
+      text.length > 2000
+  ) {
+    return res.status(400).json({
+      error: 'Message text must be 1-2000 characters'
+    });
   }
+
+  let client;
+
   try {
-    const result = await writerPool.query(POST_MESSAGE_SQL, [req.params.id, DEMO_USER_ID, text]);
+    client = await writerPool.connect();
+    await client.query('BEGIN');
+
+    // Save the user's message
+    const result = await client.query(
+        POST_MESSAGE_SQL,
+        [req.params.id, DEMO_USER_ID, text]
+    );
+
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Chat not found' });
+      await client.query('ROLLBACK');
+      return res.status(404).json({
+        error: 'Chat not found'
+      });
     }
+
+    // Generate a mock reply for user-to-user chats only
+    const mockReply = "Your message was received. I'll get back to you soon.";
+
+    await client.query(`
+      INSERT INTO messages (chat_id, sender_id, body)
+      SELECT id, 'user-2', $2
+      FROM chats
+      WHERE id = $1
+        AND owner_user_id = $3
+        AND kind = 'user'
+    `, [req.params.id, mockReply, DEMO_USER_ID]);
+
+    await client.query('COMMIT');
+
+    // Return the original user's saved message
     return res.status(201).json(result.rows[0].body);
+
   } catch (err) {
+    if (client) {
+      await client.query('ROLLBACK').catch(() => {});
+    }
+
     console.error('post message failed:', err.code, err.message);
-    return res.status(500).json({ error: 'Server error' });
+
+    return res.status(500).json({
+      error: 'Server error'
+    });
+
+  } finally {
+    if (client) client.release();
   }
 });
 

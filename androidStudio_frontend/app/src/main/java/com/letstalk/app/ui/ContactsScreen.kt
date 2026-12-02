@@ -212,7 +212,7 @@ fun ContactsScreen(
                             subtitle = "Contact",
                             icon = Icons.Default.Person,
                             onClick = {
-                                onContactClick(contact.name)
+                                onContactClick(contact.id)
                             }
                         )
                     }
@@ -260,7 +260,7 @@ fun ContactsScreen(
                                 ?: "Saved organization",
                             icon = Icons.Default.AccountBalance,
                             onClick = {
-                                onOrganizationClick(organization.name)
+                                onOrganizationClick(organization.id)
                             }
                         )
                     }

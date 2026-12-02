@@ -206,7 +206,8 @@ suspend fun getLegalAnswer(slug: String): LegalAnswer =
         val encodedSlug = URLEncoder.encode(slug, "UTF-8")
 
         val connection = URL(
-            "http://10.0.2.2:3000/api/answers/$encodedSlug"
+//            "http://10.0.2.2:3000/api/answers/$encodedSlug"
+            "http://192.168.137.1:3000/api/answers/$encodedSlug"  //192.168.137.1 is wifi hotspot ip
         ).openConnection() as HttpURLConnection
 
         try {
@@ -262,7 +263,8 @@ suspend fun getUserData(): UserData =
     withContext(Dispatchers.IO) {
 
         val connection = URL(
-            "http://10.0.2.2:3000/api/user-data"
+//            "http://10.0.2.2:3000/api/user-data"
+            "http://192.168.137.1:3000/api/user-data"  //192.168.137.1 is wifi hotspot ip
         ).openConnection() as HttpURLConnection
 
         try {
@@ -297,7 +299,8 @@ suspend fun sendUserMessage(
     val encodedChatId = URLEncoder.encode(chatId, "UTF-8")
 
     val connection = URL(
-        "http://10.0.2.2:3000/api/chats/$encodedChatId/messages"
+//        "http://10.0.2.2:3000/api/chats/$encodedChatId/messages"
+        "http://192.168.137.1:3000/api/chats/$encodedChatId/messages" //192.168.137.1 is wifi hotspot ip
     ).openConnection() as HttpURLConnection
 
     try {

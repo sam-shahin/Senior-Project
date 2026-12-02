@@ -116,6 +116,14 @@ fun LetsTalkApp(
             ?.data
             ?.firstOrNull { it.id == selectedUserChatId }
 
+    // Expo-only display association: contact and chat lists share the same order.
+    // Navigation still uses the real chat ID.
+    val selectedChatIndex = (userDataState as? UserDataState.Success)
+        ?.data?.userChats?.data?.indexOfFirst { it.id == selectedUserChatId } ?: -1
+    val selectedChatDisplayName = (userDataState as? UserDataState.Success)
+        ?.data?.contacts?.data?.getOrNull(selectedChatIndex)?.name
+        ?: selectedUserChat?.title
+
     // Header title for the current screen
     val screenTitle = when (currentRoute) {
         Routes.HOME -> "Let's Talk"
@@ -123,7 +131,7 @@ fun LetsTalkApp(
         Routes.LEGAL_HELP -> "Legal Help"
         Routes.LEGAL_CHAT -> "Legal Help"
         Routes.SETTINGS -> "Settings"
-        Routes.USER_CHAT -> selectedUserChat?.title ?: "Messages"
+        Routes.USER_CHAT -> selectedChatDisplayName ?: "Messages"
         Routes.RECENT_ACTIVITY -> "Recent Activity"
         Routes.LEGAL_HISTORY -> "Legal Help History"
         Routes.ORGANIZATION -> "Organization"
@@ -199,7 +207,7 @@ fun LetsTalkApp(
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
-                                        text = selectedUserChat?.title ?: "Messages",
+                                        text = selectedChatDisplayName ?: "Messages",
                                         style = MaterialTheme.typography.titleMedium
                                     )
 
@@ -402,25 +410,28 @@ fun LetsTalkApp(
             composable(Routes.CONTACTS) {
                 ContactsScreen(
                     userDataState = userDataState,
-                    onContactClick = { name ->
-                        val chat = (userDataState as? UserDataState.Success)
-                            ?.data
-                            ?.userChats
-                            ?.data
-                            ?.firstOrNull { it.title == name }
+                    onContactClick = { contactId ->
+                        val data = (userDataState as? UserDataState.Success)?.data
+                        // Expo-only association: contacts and user chats share list order.
+                        // Navigate by chat ID; never compare display names or titles.
+                        val contactIndex = data?.contacts?.data.orEmpty() //---------THIS IS A BANDAID BECAUSE THERE IS NO ID ASSOCATION BETWEEN CHATS AND USERS YET
+                            .indexOfFirst { it.id == contactId }
+                        val chat = if (contactIndex >= 0) {
+                            data?.userChats?.data?.getOrNull(contactIndex)
+                        } else null
 
                         if (chat != null) {
                             selectedUserChatId = chat.id
                             navController.navigate(Routes.USER_CHAT)
                         }
                     },
-                    onOrganizationClick = { name ->
+                    onOrganizationClick = { organizationId ->
                         val organization =
                             (userDataState as? UserDataState.Success)
                                 ?.data
                                 ?.savedOrganizations
                                 ?.data
-                                ?.firstOrNull { it.name == name }
+                                ?.firstOrNull { it.id == organizationId }
 
                         if (organization != null) {
                             selectedOrganizationId = organization.id
@@ -513,13 +524,13 @@ fun LetsTalkApp(
                         selectedLegalQuestion = ""
                         navController.navigate(Routes.LEGAL_CHAT)
                     },
-                    onOrganizationClick = { name ->
+                    onOrganizationClick = { organizationId ->
                         val organization =
                             (userDataState as? UserDataState.Success)
                                 ?.data
                                 ?.savedOrganizations
                                 ?.data
-                                ?.firstOrNull { it.name == name }
+                                ?.firstOrNull { it.id == organizationId }
 
                         if (organization != null) {
                             selectedOrganizationId = organization.id
